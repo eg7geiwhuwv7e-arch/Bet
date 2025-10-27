@@ -1,0 +1,2628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuickBet - Color & Number Game</title>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-firestore-compat.js"></script>
+    <style>
+        :root {
+            --bg-dark: #0f1724;
+            --green: #10b981;
+            --violet: #7c3aed;
+            --red: #ef476f;
+            --yellow: #fbbf24;
+            --white: #ffffff;
+            --gray-light: #f1f5f9;
+            --gray: #64748b;
+            --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            --border-radius: 12px;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--gray-light);
+            color: #333;
+            line-height: 1.5;
+            max-width: 420px;
+            margin: 0 auto;
+            position: relative;
+            min-height: 100vh;
+        }
+
+        /* Online Users Counter */
+        .online-users {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background-color: var(--green);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            z-index: 999;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .online-dot {
+            width: 8px;
+            height: 8px;
+            background-color: white;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        /* Auth Screen */
+        .auth-container {
+            background-color: var(--white);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            margin: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .auth-tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--gray-light);
+        }
+
+        .auth-tab {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            background: none;
+            border: none;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+        }
+
+        .auth-tab.active {
+            border-bottom-color: var(--violet);
+            color: var(--violet);
+        }
+
+        .auth-form {
+            display: none;
+        }
+
+        .auth-form.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: bold;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--gray);
+            border-radius: var(--border-radius);
+            font-size: 16px;
+        }
+
+        .auth-btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            background-color: var(--violet);
+            color: white;
+            border-radius: var(--border-radius);
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .auth-switch {
+            text-align: center;
+            margin-top: 16px;
+            font-size: 14px;
+        }
+
+        .auth-switch a {
+            color: var(--violet);
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        /* Header */
+        header {
+            background-color: var(--bg-dark);
+            color: var(--white);
+            padding: 16px;
+            border-radius: 0 0 var(--border-radius) var(--border-radius);
+            box-shadow: var(--shadow);
+            display: none;
+        }
+
+        .user-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .user-welcome {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        .logout-btn {
+            background: none;
+            border: 1px solid var(--white);
+            color: var(--white);
+            padding: 6px 12px;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .logo {
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+
+        .balance-container {
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 12px;
+            border-radius: var(--border-radius);
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .balance-label {
+            font-size: 14px;
+            opacity: 0.8;
+            margin-bottom: 4px;
+        }
+
+        .balance-amount {
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .header-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: var(--border-radius);
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 44px;
+        }
+
+        .btn-deposit {
+            background-color: var(--green);
+            color: white;
+        }
+
+        .btn-withdraw {
+            background-color: var(--yellow);
+            color: #333;
+        }
+
+        .btn-rules {
+            background-color: var(--red);
+            color: white;
+        }
+
+        /* Game Content */
+        .game-content {
+            display: none;
+        }
+
+        /* Round Info */
+        .round-info {
+            background-color: var(--white);
+            margin: 16px;
+            padding: 16px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .period {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .period-label {
+            font-size: 14px;
+            color: var(--gray);
+        }
+
+        .period-id {
+            font-weight: bold;
+        }
+
+        .timer-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .timer-label {
+            font-size: 14px;
+            color: var(--gray);
+        }
+
+        .timer {
+            font-size: 20px;
+            font-weight: bold;
+            padding: 8px 12px;
+            border: 2px solid var(--yellow);
+            border-radius: var(--border-radius);
+            min-width: 70px;
+            text-align: center;
+        }
+
+        /* Main Action Area */
+        .action-area {
+            margin: 16px;
+        }
+
+        .color-buttons {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .color-btn {
+            flex: 1;
+            padding: 16px;
+            border: none;
+            border-radius: var(--border-radius);
+            font-weight: bold;
+            font-size: 18px;
+            color: white;
+            cursor: pointer;
+            min-height: 60px;
+            box-shadow: var(--shadow);
+        }
+
+        .btn-green {
+            background-color: var(--green);
+        }
+
+        .btn-violet {
+            background-color: var(--violet);
+        }
+
+        .btn-red {
+            background-color: var(--red);
+        }
+
+        .number-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .number-btn {
+            aspect-ratio: 1;
+            border: none;
+            border-radius: var(--border-radius);
+            font-weight: bold;
+            font-size: 18px;
+            cursor: pointer;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 60px;
+        }
+
+        .number-btn.green {
+            background-color: var(--white);
+            color: var(--green);
+            border: 2px solid var(--green);
+        }
+
+        .number-btn.red {
+            background-color: var(--white);
+            color: var(--red);
+            border: 2px solid var(--red);
+        }
+
+        .number-btn.violet {
+            background-color: var(--white);
+            color: var(--violet);
+            border: 2px solid var(--violet);
+        }
+
+        .number-label {
+            font-size: 14px;
+            margin-top: 4px;
+        }
+
+        /* Parity Record */
+        .parity-record {
+            background-color: var(--white);
+            margin: 16px;
+            padding: 16px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+        }
+
+        .parity-header {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .parity-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .parity-table th {
+            text-align: left;
+            padding: 8px 4px;
+            font-size: 14px;
+            color: var(--gray);
+            border-bottom: 1px solid var(--gray-light);
+        }
+
+        .parity-table td {
+            padding: 12px 4px;
+            border-bottom: 1px solid var(--gray-light);
+        }
+
+        .color-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+        }
+
+        .color-dot.green {
+            background-color: var(--green);
+        }
+
+        .color-dot.red {
+            background-color: var(--red);
+        }
+
+        .color-dot.violet {
+            background-color: var(--violet);
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: sticky;
+            bottom: 0;
+            background-color: var(--white);
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 0;
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+            border-top: 1px solid var(--gray-light);
+            display: none;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            color: var(--gray);
+            cursor: pointer;
+        }
+
+        .nav-item.active {
+            color: var(--violet);
+        }
+
+        .nav-icon {
+            font-size: 20px;
+        }
+
+        /* Modals */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background-color: var(--white);
+            width: 100%;
+            max-width: 420px;
+            border-radius: var(--border-radius) var(--border-radius) 0 0;
+            padding: 20px;
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal.active .modal-content {
+            transform: translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--gray);
+        }
+
+        .bet-info {
+            background-color: var(--gray-light);
+            padding: 12px;
+            border-radius: var(--border-radius);
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        .bet-target {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .bet-amount-section {
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 16px;
+            margin-bottom: 12px;
+        }
+
+        .amount-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--gray);
+            border-radius: var(--border-radius);
+            font-size: 16px;
+            margin-bottom: 12px;
+        }
+
+        .quick-amounts {
+            display: flex;
+            gap: 12px;
+        }
+
+        .amount-btn {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid var(--gray);
+            background-color: var(--white);
+            border-radius: var(--border-radius);
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .amount-btn.active {
+            background-color: var(--violet);
+            color: white;
+            border-color: var(--violet);
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn-cancel {
+            flex: 1;
+            padding: 14px;
+            border: 1px solid var(--gray);
+            background-color: var(--white);
+            border-radius: var(--border-radius);
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn-confirm {
+            flex: 2;
+            padding: 14px;
+            border: none;
+            background-color: var(--green);
+            color: white;
+            border-radius: var(--border-radius);
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn-confirm:disabled {
+            background-color: var(--gray);
+            cursor: not-allowed;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background-color: var(--green);
+            color: white;
+            padding: 12px 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            z-index: 1001;
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+
+        .toast.active {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Pending Bets */
+        .pending-bets {
+            margin: 16px;
+        }
+
+        .pending-bet {
+            background-color: var(--white);
+            padding: 12px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .bet-details {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .bet-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .bet-color.green {
+            background-color: var(--green);
+        }
+
+        .bet-color.red {
+            background-color: var(--red);
+        }
+
+        .bet-color.violet {
+            background-color: var(--violet);
+        }
+
+        .bet-amount {
+            font-weight: bold;
+        }
+
+        /* Result Modal */
+        .result-content {
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .result-title {
+            font-size: 24px;
+            margin-bottom: 16px;
+        }
+
+        .winning-number {
+            font-size: 64px;
+            font-weight: bold;
+            margin: 20px 0;
+            color: var(--violet);
+        }
+
+        .winning-color {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            color: white;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .winning-color.green {
+            background-color: var(--green);
+        }
+
+        .winning-color.red {
+            background-color: var(--red);
+        }
+
+        .winning-color.violet {
+            background-color: var(--violet);
+        }
+
+        .payout-info {
+            background-color: var(--gray-light);
+            padding: 16px;
+            border-radius: var(--border-radius);
+            margin: 20px 0;
+        }
+
+        .payout-title {
+            font-size: 18px;
+            margin-bottom: 8px;
+        }
+
+        .payout-amount {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--green);
+        }
+
+        /* Rules Modal */
+        .rules-content {
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+
+        .rules-section {
+            margin-bottom: 20px;
+        }
+
+        .rules-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .rules-list {
+            padding-left: 20px;
+        }
+
+        .rules-list li {
+            margin-bottom: 8px;
+        }
+
+        /* Deposit Modal */
+        .crypto-options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .crypto-option {
+            padding: 16px;
+            border: 1px solid var(--gray);
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .crypto-option.active {
+            border-color: var(--green);
+            background-color: rgba(16, 185, 129, 0.1);
+        }
+
+        .crypto-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background-color: var(--gray-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .crypto-details {
+            flex: 1;
+        }
+
+        .crypto-name {
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .crypto-network {
+            font-size: 12px;
+            color: var(--gray);
+        }
+
+        .address-container {
+            background-color: var(--gray-light);
+            padding: 16px;
+            border-radius: var(--border-radius);
+            margin: 16px 0;
+            display: none;
+        }
+
+        .address-title {
+            font-size: 14px;
+            margin-bottom: 8px;
+            color: var(--gray);
+        }
+
+        .address-value {
+            font-family: monospace;
+            font-size: 12px;
+            word-break: break-all;
+            margin-bottom: 12px;
+        }
+
+        .copy-btn {
+            background-color: var(--violet);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .deposit-info {
+            background-color: var(--gray-light);
+            padding: 12px;
+            border-radius: var(--border-radius);
+            margin: 16px 0;
+            font-size: 14px;
+        }
+
+        .info-title {
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        /* Withdraw Modal */
+        .withdraw-form {
+            margin-bottom: 20px;
+        }
+
+        .withdraw-info {
+            background-color: var(--gray-light);
+            padding: 12px;
+            border-radius: var(--border-radius);
+            margin: 16px 0;
+            font-size: 14px;
+        }
+
+        .transaction-history {
+            margin-top: 20px;
+        }
+
+        .transaction-item {
+            padding: 12px;
+            border-bottom: 1px solid var(--gray-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .transaction-details {
+            flex: 1;
+        }
+
+        .transaction-type {
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .transaction-date {
+            font-size: 12px;
+            color: var(--gray);
+        }
+
+        .transaction-amount {
+            font-weight: bold;
+        }
+
+        .transaction-status {
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 12px;
+            margin-left: 8px;
+        }
+
+        .status-pending {
+            background-color: var(--yellow);
+            color: #333;
+        }
+
+        .status-completed {
+            background-color: var(--green);
+            color: white;
+        }
+
+        .status-failed {
+            background-color: var(--red);
+            color: white;
+        }
+
+        /* Customer Support Modal */
+        .support-content {
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .support-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        .support-title {
+            font-size: 24px;
+            margin-bottom: 16px;
+        }
+
+        .support-description {
+            color: var(--gray);
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        .telegram-card {
+            background-color: var(--violet);
+            color: white;
+            padding: 20px;
+            border-radius: var(--border-radius);
+            margin: 20px 0;
+        }
+
+        .telegram-title {
+            font-size: 18px;
+            margin-bottom: 12px;
+        }
+
+        .telegram-username {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 16px;
+        }
+
+        .telegram-btn {
+            background-color: white;
+            color: var(--violet);
+            border: none;
+            padding: 12px 24px;
+            border-radius: var(--border-radius);
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        /* Profile Modal */
+        .profile-content {
+            padding: 20px 0;
+        }
+
+        .profile-header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .profile-avatar {
+            width: 80px;
+            height: 80px;
+            background-color: var(--violet);
+            border-radius: 50%;
+            margin: 0 auto 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            color: white;
+        }
+
+        .profile-name {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .profile-email {
+            color: var(--gray);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background-color: var(--gray-light);
+            padding: 16px;
+            border-radius: var(--border-radius);
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--gray);
+        }
+
+        .profile-section {
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 20px;
+            display: none;
+        }
+
+        .crypto-addresses {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Online Users Counter -->
+    <div class="online-users" id="onlineUsers">
+        <div class="online-dot"></div>
+        <span id="onlineCount">156</span> Online
+    </div>
+
+    <!-- Auth Screen -->
+    <div class="auth-container" id="authContainer">
+        <div class="auth-tabs">
+            <button class="auth-tab active" data-tab="login">Login</button>
+            <button class="auth-tab" data-tab="register">Register</button>
+        </div>
+        
+        <div class="auth-form active" id="loginForm">
+            <div class="form-group">
+                <label class="form-label">Email</label>
+                <input type="email" class="form-input" id="loginEmail" placeholder="Enter your email">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <input type="password" class="form-input" id="loginPassword" placeholder="Enter your password">
+            </div>
+            <button class="auth-btn" id="loginBtn">Login</button>
+            <div class="auth-switch">
+                Don't have an account? <a href="#" id="showRegister">Register</a>
+            </div>
+        </div>
+        
+        <div class="auth-form" id="registerForm">
+            <div class="form-group">
+                <label class="form-label">Username</label>
+                <input type="text" class="form-input" id="registerUsername" placeholder="Choose a username">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Email</label>
+                <input type="email" class="form-input" id="registerEmail" placeholder="Enter your email">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <input type="password" class="form-input" id="registerPassword" placeholder="Create a password">
+            </div>
+            <button class="auth-btn" id="registerBtn">Register</button>
+            <div class="auth-switch">
+                Already have an account? <a href="#" id="showLogin">Login</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading" id="loading">
+        Loading...
+    </div>
+
+    <!-- Header -->
+    <header id="header">
+        <div class="user-info">
+            <div class="user-welcome">Welcome, <span id="userName">User</span></div>
+            <button class="logout-btn" id="logoutBtn">Logout</button>
+        </div>
+        <div class="logo">QuickBet</div>
+        <div class="balance-container">
+            <div class="balance-label">Available Balance</div>
+            <div class="balance-amount" id="balanceAmount">$ 0.00</div>
+        </div>
+        <div class="header-buttons">
+            <button class="btn btn-deposit" id="depositBtn">
+                <span>Deposit</span>
+            </button>
+            <button class="btn btn-withdraw" id="withdrawBtn">
+                <span>Withdraw</span>
+            </button>
+            <button class="btn btn-rules" id="rulesBtn">
+                <span>Rules</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Game Content -->
+    <div class="game-content" id="gameContent">
+        <!-- Round Info -->
+        <section class="round-info">
+            <div class="period">
+                <span>🏆</span>
+                <div>
+                    <div class="period-label">Period</div>
+                    <div class="period-id" id="periodId">20230227058</div>
+                </div>
+            </div>
+            <div class="timer-container">
+                <div class="timer-label">Timer</div>
+                <div class="timer" id="timer">01:00</div>
+            </div>
+        </section>
+
+        <!-- Main Action Area -->
+        <section class="action-area">
+            <div class="color-buttons">
+                <button class="color-btn btn-green" data-color="green">Join Green</button>
+                <button class="color-btn btn-violet" data-color="violet">Join Violet</button>
+                <button class="color-btn btn-red" data-color="red">Join Red</button>
+            </div>
+
+            <div class="number-grid" id="numberGrid">
+                <!-- Numbers will be populated by JavaScript -->
+            </div>
+        </section>
+
+        <!-- Pending Bets -->
+        <section class="pending-bets" id="pendingBetsContainer">
+            <!-- Pending bets will be populated by JavaScript -->
+        </section>
+
+        <!-- Parity Record -->
+        <section class="parity-record">
+            <div class="parity-header">
+                <span>📊</span>
+                <span>Parity Record</span>
+            </div>
+            <table class="parity-table">
+                <thead>
+                    <tr>
+                        <th>Period</th>
+                        <th>Number</th>
+                        <th>Result</th>
+                    </tr>
+                </thead>
+                <tbody id="parityHistory">
+                    <!-- History will be populated by JavaScript -->
+                </tbody>
+            </table>
+        </section>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" id="bottomNav">
+        <div class="nav-item active">
+            <div class="nav-icon">🏠</div>
+            <div>Home</div>
+        </div>
+        <div class="nav-item" id="supportNav">
+            <div class="nav-icon">💬</div>
+            <div>Support</div>
+        </div>
+        <div class="nav-item" id="profileNav">
+            <div class="nav-icon">👤</div>
+            <div>Profile</div>
+        </div>
+    </nav>
+
+    <!-- Bet Modal -->
+    <div class="modal" id="betModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Place Bet</div>
+                <button class="close-modal" id="closeBetModal">&times;</button>
+            </div>
+            <div class="bet-info">
+                <div class="bet-target" id="betTargetDisplay">Green</div>
+            </div>
+            <div class="bet-amount-section">
+                <div class="section-title">Bet Amount ($)</div>
+                <input type="number" class="amount-input" id="betAmount" placeholder="Enter amount" min="10" value="10">
+                <div class="quick-amounts">
+                    <button class="amount-btn" data-amount="10">$10</button>
+                    <button class="amount-btn" data-amount="50">$50</button>
+                    <button class="amount-btn" data-amount="100">$100</button>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-cancel" id="cancelBet">Cancel</button>
+                <button class="btn-confirm" id="placeBet" disabled>Place Bet</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Modal -->
+    <div class="modal" id="resultModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Round Result</div>
+                <button class="close-modal" id="closeResultModal">&times;</button>
+            </div>
+            <div class="result-content">
+                <div class="result-title">Winning Number</div>
+                <div class="winning-number" id="winningNumber">7</div>
+                <div class="winning-color violet" id="winningColor">Violet</div>
+                <div class="payout-info" id="payoutInfo">
+                    <div class="payout-title">Your Payout</div>
+                    <div class="payout-amount">$0</div>
+                </div>
+                <button class="btn-confirm" id="closeResult">Continue</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rules Modal -->
+    <div class="modal" id="rulesModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Game Rules</div>
+                <button class="close-modal" id="closeRulesModal">&times;</button>
+            </div>
+            <div class="rules-content">
+                <div class="rules-section">
+                    <div class="rules-title">Color & Number Mapping</div>
+                    <ul class="rules-list">
+                        <li>Even numbers (0, 2, 4, 6, 8) → Green</li>
+                        <li>Odd numbers (1, 3, 5, 9) → Red</li>
+                        <li>Number 7 → Violet</li>
+                    </ul>
+                </div>
+                <div class="rules-section">
+                    <div class="rules-title">Payout Multipliers</div>
+                    <ul class="rules-list">
+                        <li>Color bet (Green or Red): 1.8x</li>
+                        <li>Number exact (0-9): 9x</li>
+                        <li>Violet (number 7): 3x</li>
+                    </ul>
+                </div>
+                <div class="rules-section">
+                    <div class="rules-title">Betting Rules</div>
+                    <ul class="rules-list">
+                        <li>Minimum bet: $10</li>
+                        <li>Maximum bet: $5,000</li>
+                        <li>Bets are accepted until timer reaches 00:05</li>
+                        <li>All bets are final once placed</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Deposit Modal -->
+    <div class="modal" id="depositModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Deposit Funds</div>
+                <button class="close-modal" id="closeDepositModal">&times;</button>
+            </div>
+            
+            <div class="deposit-info">
+                <div class="info-title">Deposit Instructions</div>
+                <p>• Minimum deposit: $10</p>
+                <p>• Send only supported cryptocurrencies</p>
+                <p>• Transactions require network confirmation</p>
+                <p>• Contact support if deposit doesn't appear within 30 minutes</p>
+            </div>
+            
+            <div class="crypto-options">
+                <div class="crypto-option active" data-crypto="BTC">
+                    <div class="crypto-icon">B</div>
+                    <div class="crypto-details">
+                        <div class="crypto-name">Bitcoin (BTC)</div>
+                        <div class="crypto-network">Bitcoin Network</div>
+                    </div>
+                </div>
+                <div class="crypto-option" data-crypto="ETH">
+                    <div class="crypto-icon">E</div>
+                    <div class="crypto-details">
+                        <div class="crypto-name">Ethereum (ETH)</div>
+                        <div class="crypto-network">ERC20</div>
+                    </div>
+                </div>
+                <div class="crypto-option" data-crypto="TRX">
+                    <div class="crypto-icon">T</div>
+                    <div class="crypto-details">
+                        <div class="crypto-name">Tron (TRX)</div>
+                        <div class="crypto-network">TRC20</div>
+                    </div>
+                </div>
+                <div class="crypto-option" data-crypto="USDT_ERC20">
+                    <div class="crypto-icon">U</div>
+                    <div class="crypto-details">
+                        <div class="crypto-name">USDT</div>
+                        <div class="crypto-network">ERC20</div>
+                    </div>
+                </div>
+                <div class="crypto-option" data-crypto="USDT_BEP20">
+                    <div class="crypto-icon">U</div>
+                    <div class="crypto-details">
+                        <div class="crypto-name">USDT</div>
+                        <div class="crypto-network">BEP20</div>
+                    </div>
+                </div>
+                <div class="crypto-option" data-crypto="USDT_TRC20">
+                    <div class="crypto-icon">U</div>
+                    <div class="crypto-details">
+                        <div class="crypto-name">USDT</div>
+                        <div class="crypto-network">TRC20</div>
+                    </div>
+                </div>
+                <div class="crypto-option" data-crypto="TON">
+                    <div class="crypto-icon">T</div>
+                    <div class="crypto-details">
+                        <div class="crypto-name">Toncoin (TON)</div>
+                        <div class="crypto-network">TON Network</div>
+                    </div>
+                </div>
+                <div class="crypto-option" data-crypto="SOL">
+                    <div class="crypto-icon">S</div>
+                    <div class="crypto-details">
+                        <div class="crypto-name">Solana (SOL)</div>
+                        <div class="crypto-network">Solana Network</div>
+                    </div>
+                </div>
+                <div class="crypto-option" data-crypto="LTC">
+                    <div class="crypto-icon">L</div>
+                    <div class="crypto-details">
+                        <div class="crypto-name">Litecoin (LTC)</div>
+                        <div class="crypto-network">Litecoin Network</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="address-container" id="addressContainer">
+                <div class="address-title">Send funds to this address:</div>
+                <div class="address-value" id="cryptoAddress">bc1qtp4tc8syg6ztchx02847nemqeu6sxjjpcpqdxw</div>
+                <button class="copy-btn" id="copyAddressBtn">Copy Address</button>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn-cancel" id="cancelDeposit">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Withdraw Modal -->
+    <div class="modal" id="withdrawModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Withdraw Funds</div>
+                <button class="close-modal" id="closeWithdrawModal">&times;</button>
+            </div>
+            
+            <div class="withdraw-info">
+                <div class="info-title">Withdrawal Information</div>
+                <p>• Minimum withdrawal: $10</p>
+                <p>• Withdrawal fee: 0% (Free)</p>
+                <p>• Processing time: 2-24 hours</p>
+                <p>• Complete KYC verification for larger withdrawals</p>
+            </div>
+            
+            <div class="withdraw-form">
+                <div class="form-group">
+                    <label class="form-label">Withdrawal Amount ($)</label>
+                    <input type="number" class="form-input" id="withdrawAmount" placeholder="Enter amount" min="10">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Cryptocurrency</label>
+                    <select class="form-input" id="withdrawCrypto">
+                        <option value="BTC">Bitcoin (BTC)</option>
+                        <option value="ETH">Ethereum (ETH)</option>
+                        <option value="TRX">Tron (TRX)</option>
+                        <option value="USDT_ERC20">USDT (ERC20)</option>
+                        <option value="USDT_BEP20">USDT (BEP20)</option>
+                        <option value="USDT_TRC20">USDT (TRC20)</option>
+                        <option value="TON">Toncoin (TON)</option>
+                        <option value="SOL">Solana (SOL)</option>
+                        <option value="LTC">Litecoin (LTC)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Wallet Address</label>
+                    <input type="text" class="form-input" id="withdrawAddress" placeholder="Enter your wallet address">
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn-cancel" id="cancelWithdraw">Cancel</button>
+                <button class="btn-confirm" id="confirmWithdraw" disabled>Request Withdrawal</button>
+            </div>
+
+            <div class="transaction-history">
+                <div class="section-title">Recent Transactions</div>
+                <div id="transactionList">
+                    <!-- Transactions will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Customer Support Modal -->
+    <div class="modal" id="supportModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Customer Support</div>
+                <button class="close-modal" id="closeSupportModal">&times;</button>
+            </div>
+            <div class="support-content">
+                <div class="support-icon">💬</div>
+                <div class="support-title">Need Help?</div>
+                <div class="support-description">
+                    Our support team is available 24/7 to assist you with any issues or questions you may have regarding your account, deposits, withdrawals, or gameplay.
+                </div>
+                
+                <div class="telegram-card">
+                    <div class="telegram-title">Contact Us on Telegram</div>
+                    <div class="telegram-username">@su8king1</div>
+                    <a href="https://t.me/su8king1" class="telegram-btn" target="_blank">Message on Telegram</a>
+                </div>
+
+                <div class="support-info">
+                    <p><strong>Response Time:</strong> Usually within 5-10 minutes</p>
+                    <p><strong>Availability:</strong> 24/7</p>
+                    <p><strong>Languages:</strong> English, Hindi</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Modal -->
+    <div class="modal" id="profileModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">My Profile</div>
+                <button class="close-modal" id="closeProfileModal">&times;</button>
+            </div>
+            <div class="profile-content">
+                <div class="profile-header">
+                    <div class="profile-avatar">👤</div>
+                    <div class="profile-name" id="profileName">User</div>
+                    <div class="profile-email" id="profileEmail">user@example.com</div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalWins">0</div>
+                        <div class="stat-label">Total Wins</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalLosses">0</div>
+                        <div class="stat-label">Total Losses</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalBets">0</div>
+                        <div class="stat-label">Total Bets</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="winRate">0%</div>
+                        <div class="stat-label">Win Rate</div>
+                    </div>
+                </div>
+
+                <div class="profile-section">
+                    <div class="section-title">
+                        <span>💰</span>
+                        <span>Financial Summary</span>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Total Deposited</label>
+                        <input type="text" class="form-input" id="totalDeposited" value="$0.00" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Total Withdrawn</label>
+                        <input type="text" class="form-input" id="totalWithdrawn" value="$0.00" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Net Profit/Loss</label>
+                        <input type="text" class="form-input" id="netProfit" value="$0.00" readonly>
+                    </div>
+                </div>
+
+                <div class="profile-section">
+                    <div class="section-title">
+                        <span>📊</span>
+                        <span>Game Statistics</span>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Favorite Color</label>
+                        <input type="text" class="form-input" id="favoriteColor" value="Not enough data" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Largest Win</label>
+                        <input type="text" class="form-input" id="largestWin" value="$0.00" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Member Since</label>
+                        <input type="text" class="form-input" id="memberSince" value="Loading..." readonly>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast">Bet placed: $50 on Green</div>
+
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+  apiKey: "AIzaSyCLyx87dtmCGb11tWn-gqROoGbxMCNAH0g",
+  authDomain: "quvjbet.firebaseapp.com",
+  databaseURL: "https://quvjbet-default-rtdb.firebaseio.com",
+  projectId: "quvjbet",
+  storageBucket: "quvjbet.firebasestorage.app",
+  messagingSenderId: "831125225319",
+  appId: "1:831125225319:web:85d0903ff28fde7634f9c2"
+};
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // Crypto Addresses
+        const cryptoAddresses = {
+            'BTC': 'bc1qtp4tc8syg6ztchx02847nemqeu6sxjjpcpqdxw',
+            'ETH': '0x5328AE0060574d3Da41DD54b5B0574055E551251',
+            'TRX': 'TLxjwvyBXBHqfKXTgHaRZYf69mU26K4oNZ',
+            'USDT_ERC20': '0x5328AE0060574d3Da41DD54b5B0574055E551251',
+            'USDT_BEP20': '0x5328AE0060574d3Da41DD54b5B0574055E551251',
+            'USDT_TRC20': 'TLxjwvyBXBHqfKXTgHaRZYf69mU26K4oNZ',
+            'TON': 'UQB9Ta5EZ62Vi-BotmqYuGBN-Zj5zv898_nxTuUcfRD9kEju',
+            'SOL': '5DmtTDLsnpGJWp21TQTxjtnLRHj69JZZW92XBfccuJW9',
+            'LTC': 'ltc1q8m8g8n47j9puphdm35xs9e2z4na4lgelc3q3u2'
+        };
+
+        // Game State
+        const gameState = {
+            user: null,
+            balance: 0,
+            currentRound: {
+                periodId: '20230227058',
+                timer: 60,
+                winningNumber: null,
+                winningColor: null,
+                isActive: true
+            },
+            pendingBets: [],
+            transactions: [],
+            history: [
+                { periodId: '20230227057', winningNumber: 7, winningColor: 'violet' },
+                { periodId: '20230227056', winningNumber: 4, winningColor: 'green' },
+                { periodId: '20230227055', winningNumber: 1, winningColor: 'red' },
+                { periodId: '20230227054', winningNumber: 9, winningColor: 'red' },
+                { periodId: '20230227053', winningNumber: 2, winningColor: 'green' }
+            ],
+            currentBet: {
+                type: null,
+                value: null,
+                amount: 10
+            },
+            userStats: {
+                totalWins: 0,
+                totalLosses: 0,
+                totalBets: 0,
+                totalDeposited: 0,
+                totalWithdrawn: 0,
+                largestWin: 0,
+                favoriteColor: null
+            }
+        };
+
+        // DOM Elements
+        const onlineUsers = document.getElementById('onlineUsers');
+        const onlineCount = document.getElementById('onlineCount');
+        const authContainer = document.getElementById('authContainer');
+        const loginForm = document.getElementById('loginForm');
+        const registerForm = document.getElementById('registerForm');
+        const loginEmail = document.getElementById('loginEmail');
+        const loginPassword = document.getElementById('loginPassword');
+        const loginBtn = document.getElementById('loginBtn');
+        const registerUsername = document.getElementById('registerUsername');
+        const registerEmail = document.getElementById('registerEmail');
+        const registerPassword = document.getElementById('registerPassword');
+        const registerBtn = document.getElementById('registerBtn');
+        const showRegister = document.getElementById('showRegister');
+        const showLogin = document.getElementById('showLogin');
+        const loading = document.getElementById('loading');
+        const header = document.getElementById('header');
+        const userName = document.getElementById('userName');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const balanceAmountEl = document.querySelector('.balance-amount');
+        const gameContent = document.getElementById('gameContent');
+        const bottomNav = document.getElementById('bottomNav');
+        
+        const periodIdEl = document.getElementById('periodId');
+        const timerEl = document.getElementById('timer');
+        const numberGridEl = document.getElementById('numberGrid');
+        const pendingBetsContainerEl = document.getElementById('pendingBetsContainer');
+        const parityHistoryEl = document.getElementById('parityHistory');
+        
+        // Modals
+        const betModal = document.getElementById('betModal');
+        const resultModal = document.getElementById('resultModal');
+        const rulesModal = document.getElementById('rulesModal');
+        const depositModal = document.getElementById('depositModal');
+        const withdrawModal = document.getElementById('withdrawModal');
+        const supportModal = document.getElementById('supportModal');
+        const profileModal = document.getElementById('profileModal');
+        
+        // Buttons
+        const depositBtn = document.getElementById('depositBtn');
+        const withdrawBtn = document.getElementById('withdrawBtn');
+        const supportNav = document.getElementById('supportNav');
+        const profileNav = document.getElementById('profileNav');
+        const colorButtons = document.querySelectorAll('.color-btn');
+        const closeBetModalBtn = document.getElementById('closeBetModal');
+        const cancelBetBtn = document.getElementById('cancelBet');
+        const placeBetBtn = document.getElementById('placeBet');
+        const closeResultModalBtn = document.getElementById('closeResultModal');
+        const closeResultBtn = document.getElementById('closeResult');
+        const rulesBtn = document.getElementById('rulesBtn');
+        const closeRulesModalBtn = document.getElementById('closeRulesModal');
+        const closeDepositModalBtn = document.getElementById('closeDepositModal');
+        const cancelDepositBtn = document.getElementById('cancelDeposit');
+        const closeWithdrawModalBtn = document.getElementById('closeWithdrawModal');
+        const cancelWithdrawBtn = document.getElementById('cancelWithdraw');
+        const confirmWithdrawBtn = document.getElementById('confirmWithdraw');
+        const closeSupportModalBtn = document.getElementById('closeSupportModal');
+        const closeProfileModalBtn = document.getElementById('closeProfileModal');
+        
+        // Deposit Elements
+        const cryptoOptions = document.querySelectorAll('.crypto-option');
+        const addressContainer = document.getElementById('addressContainer');
+        const cryptoAddressEl = document.getElementById('cryptoAddress');
+        const copyAddressBtn = document.getElementById('copyAddressBtn');
+        
+        // Withdraw Elements
+        const withdrawAmount = document.getElementById('withdrawAmount');
+        const withdrawCrypto = document.getElementById('withdrawCrypto');
+        const withdrawAddress = document.getElementById('withdrawAddress');
+        const transactionList = document.getElementById('transactionList');
+        
+        // Profile Elements
+        const profileName = document.getElementById('profileName');
+        const profileEmail = document.getElementById('profileEmail');
+        const totalWins = document.getElementById('totalWins');
+        const totalLosses = document.getElementById('totalLosses');
+        const totalBets = document.getElementById('totalBets');
+        const winRate = document.getElementById('winRate');
+        const totalDeposited = document.getElementById('totalDeposited');
+        const totalWithdrawn = document.getElementById('totalWithdrawn');
+        const netProfit = document.getElementById('netProfit');
+        const favoriteColor = document.getElementById('favoriteColor');
+        const largestWin = document.getElementById('largestWin');
+        const memberSince = document.getElementById('memberSince');
+        
+        // Bet Modal Elements
+        const betTargetDisplayEl = document.getElementById('betTargetDisplay');
+        const betAmountEl = document.getElementById('betAmount');
+        const quickAmountButtons = document.querySelectorAll('.amount-btn');
+        
+        // Result Modal Elements
+        const winningNumberEl = document.getElementById('winningNumber');
+        const winningColorEl = document.getElementById('winningColor');
+        const payoutInfoEl = document.getElementById('payoutInfo');
+        
+        // Toast
+        const toastEl = document.getElementById('toast');
+
+        // Online Users Counter
+        function updateOnlineUsers() {
+            const minUsers = 100;
+            const maxUsers = 200;
+            const randomUsers = Math.floor(Math.random() * (maxUsers - minUsers + 1)) + minUsers;
+            onlineCount.textContent = randomUsers;
+        }
+
+        // Update online users every 10-30 seconds
+        setInterval(updateOnlineUsers, Math.floor(Math.random() * 20000) + 10000);
+        updateOnlineUsers(); // Initial update
+
+        // Auth Tabs
+        const authTabs = document.querySelectorAll('.auth-tab');
+        authTabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                const tabName = tab.getAttribute('data-tab');
+                
+                authTabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                
+                if (tabName === 'login') {
+                    loginForm.classList.add('active');
+                    registerForm.classList.remove('active');
+                } else {
+                    registerForm.classList.add('active');
+                    loginForm.classList.remove('active');
+                }
+            });
+        });
+
+        // Switch between login and register
+        showRegister.addEventListener('click', (e) => {
+            e.preventDefault();
+            authTabs[1].click();
+        });
+
+        showLogin.addEventListener('click', (e) => {
+            e.preventDefault();
+            authTabs[0].click();
+        });
+
+        // Login function
+        loginBtn.addEventListener('click', () => {
+            const email = loginEmail.value;
+            const password = loginPassword.value;
+            
+            if (!email || !password) {
+                showToast('Please enter email and password');
+                return;
+            }
+            
+            showLoading(true);
+            
+            auth.signInWithEmailAndPassword(email, password)
+                .then((userCredential) => {
+                    // Signed in
+                    gameState.user = userCredential.user;
+                    loadUserData();
+                })
+                .catch((error) => {
+                    showLoading(false);
+                    showToast('Login failed: ' + error.message);
+                });
+        });
+
+        // Register function
+        registerBtn.addEventListener('click', () => {
+            const username = registerUsername.value;
+            const email = registerEmail.value;
+            const password = registerPassword.value;
+            
+            if (!username || !email || !password) {
+                showToast('Please fill all fields');
+                return;
+            }
+            
+            if (password.length < 6) {
+                showToast('Password must be at least 6 characters');
+                return;
+            }
+            
+            showLoading(true);
+            
+            auth.createUserWithEmailAndPassword(email, password)
+                .then((userCredential) => {
+                    // Signed up
+                    const user = userCredential.user;
+                    
+                    // Save user profile
+                    return db.collection('users').doc(user.uid).set({
+                        username: username,
+                        email: email,
+                        balance: 0, // Starting balance
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                        stats: {
+                            totalWins: 0,
+                            totalLosses: 0,
+                            totalBets: 0,
+                            totalDeposited: 0,
+                            totalWithdrawn: 0,
+                            largestWin: 0,
+                            favoriteColor: null
+                        }
+                    });
+                })
+                .then(() => {
+                    gameState.user = auth.currentUser;
+                    loadUserData();
+                })
+                .catch((error) => {
+                    showLoading(false);
+                    showToast('Registration failed: ' + error.message);
+                });
+        });
+
+        // Logout function
+        logoutBtn.addEventListener('click', () => {
+            auth.signOut().then(() => {
+                showAuthScreen();
+                showToast('Logged out successfully');
+            });
+        });
+
+        // Load user data from Firestore
+        function loadUserData() {
+            if (!gameState.user) return;
+            
+            db.collection('users').doc(gameState.user.uid).get()
+                .then((doc) => {
+                    if (doc.exists) {
+                        const userData = doc.data();
+                        gameState.balance = userData.balance || 0;
+                        userName.textContent = userData.username || 'User';
+                        
+                        // Load user stats
+                        if (userData.stats) {
+                            gameState.userStats = userData.stats;
+                        }
+                        
+                        // Load user's transactions
+                        return db.collection('transactions')
+                            .where('userId', '==', gameState.user.uid)
+                            .orderBy('timestamp', 'desc')
+                            .limit(10)
+                            .get();
+                    }
+                })
+                .then((transactionsSnapshot) => {
+                    if (transactionsSnapshot) {
+                        gameState.transactions = [];
+                        transactionsSnapshot.forEach(doc => {
+                            gameState.transactions.push(doc.data());
+                        });
+                        updateTransactionHistory();
+                    }
+                    
+                    showGameScreen();
+                    showLoading(false);
+                    initGame();
+                })
+                .catch((error) => {
+                    showLoading(false);
+                    showToast('Error loading user data: ' + error.message);
+                });
+        }
+
+        // Save bet to Firestore
+        function saveBetToFirestore(bet) {
+            if (!gameState.user) return;
+            
+            return db.collection('userBets').add({
+                userId: gameState.user.uid,
+                periodId: gameState.currentRound.periodId,
+                type: bet.type,
+                value: bet.value,
+                amount: bet.amount,
+                status: 'pending',
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+
+        // Update user balance in Firestore
+        function updateUserBalance() {
+            if (!gameState.user) return;
+            
+            return db.collection('users').doc(gameState.user.uid).update({
+                balance: gameState.balance,
+                stats: gameState.userStats
+            });
+        }
+
+        // Save transaction to Firestore
+        function saveTransaction(transaction) {
+            if (!gameState.user) return;
+            
+            return db.collection('transactions').add({
+                userId: gameState.user.uid,
+                type: transaction.type,
+                amount: transaction.amount,
+                crypto: transaction.crypto,
+                address: transaction.address,
+                status: transaction.status,
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+
+        // Save game result to Firestore
+        function saveGameResultToFirestore(periodId, winningNumber, winningColor) {
+            return db.collection('gameResults').add({
+                periodId: periodId,
+                winningNumber: winningNumber,
+                winningColor: winningColor,
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+
+        // Show loading state
+        function showLoading(show) {
+            loading.style.display = show ? 'block' : 'none';
+        }
+
+        // Show auth screen
+        function showAuthScreen() {
+            authContainer.style.display = 'block';
+            header.style.display = 'none';
+            gameContent.style.display = 'none';
+            bottomNav.style.display = 'none';
+            onlineUsers.style.display = 'none';
+            gameState.user = null;
+        }
+
+        // Show game screen
+        function showGameScreen() {
+            authContainer.style.display = 'none';
+            header.style.display = 'block';
+            gameContent.style.display = 'block';
+            bottomNav.style.display = 'flex';
+            onlineUsers.style.display = 'flex';
+        }
+
+        // Initialize the game
+        function initGame() {
+            updateBalanceDisplay();
+            updateTimerDisplay();
+            generateNumberGrid();
+            updateParityHistory();
+            startTimer();
+            updateProfileStats();
+            
+            // Add event listeners
+            setupEventListeners();
+        }
+
+        // Update profile statistics
+        function updateProfileStats() {
+            if (!gameState.user) return;
+            
+            profileName.textContent = userName.textContent;
+            profileEmail.textContent = gameState.user.email;
+            
+            totalWins.textContent = gameState.userStats.totalWins;
+            totalLosses.textContent = gameState.userStats.totalLosses;
+            totalBets.textContent = gameState.userStats.totalBets;
+            
+            const winRateValue = gameState.userStats.totalBets > 0 
+                ? Math.round((gameState.userStats.totalWins / gameState.userStats.totalBets) * 100)
+                : 0;
+            winRate.textContent = winRateValue + '%';
+            
+            totalDeposited.value = '$' + gameState.userStats.totalDeposited.toLocaleString('en-US', {minimumFractionDigits: 2});
+            totalWithdrawn.value = '$' + gameState.userStats.totalWithdrawn.toLocaleString('en-US', {minimumFractionDigits: 2});
+            
+            const netProfitValue = gameState.userStats.totalWithdrawn - gameState.userStats.totalDeposited;
+            netProfit.value = '$' + netProfitValue.toLocaleString('en-US', {minimumFractionDigits: 2});
+            
+            favoriteColor.value = gameState.userStats.favoriteColor || 'Not enough data';
+            largestWin.value = '$' + gameState.userStats.largestWin.toLocaleString('en-US', {minimumFractionDigits: 2});
+            
+            // Get member since date
+            db.collection('users').doc(gameState.user.uid).get()
+                .then((doc) => {
+                    if (doc.exists) {
+                        const userData = doc.data();
+                        if (userData.createdAt) {
+                            const joinDate = userData.createdAt.toDate();
+                            memberSince.value = joinDate.toLocaleDateString('en-US', {
+                                year: 'numeric',
+                                month: 'long',
+                                day: 'numeric'
+                            });
+                        }
+                    }
+                });
+        }
+
+        // Set up all event listeners
+        function setupEventListeners() {
+            // Deposit/Withdraw buttons
+            depositBtn.addEventListener('click', () => openModal(depositModal));
+            withdrawBtn.addEventListener('click', () => openModal(withdrawModal));
+            
+            // Support and Profile buttons
+            supportNav.addEventListener('click', () => openModal(supportModal));
+            profileNav.addEventListener('click', () => {
+                updateProfileStats();
+                openModal(profileModal);
+            });
+            
+            // Crypto options
+            cryptoOptions.forEach(option => {
+                option.addEventListener('click', () => {
+                    cryptoOptions.forEach(opt => opt.classList.remove('active'));
+                    option.classList.add('active');
+                    
+                    const crypto = option.getAttribute('data-crypto');
+                    showCryptoAddress(crypto);
+                });
+            });
+            
+            // Copy address button
+            copyAddressBtn.addEventListener('click', copyAddressToClipboard);
+            
+            // Withdraw form validation
+            withdrawAmount.addEventListener('input', validateWithdrawForm);
+            withdrawAddress.addEventListener('input', validateWithdrawForm);
+            
+            // Confirm withdraw
+            confirmWithdrawBtn.addEventListener('click', requestWithdrawal);
+            
+            // Color buttons
+            colorButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const color = button.getAttribute('data-color');
+                    openBetModal('color', color);
+                });
+            });
+            
+            // Number buttons (delegated since they're generated dynamically)
+            numberGridEl.addEventListener('click', (e) => {
+                if (e.target.classList.contains('number-btn')) {
+                    const number = parseInt(e.target.getAttribute('data-number'));
+                    openBetModal('number', number);
+                }
+            });
+            
+            // Bet modal
+            closeBetModalBtn.addEventListener('click', closeBetModal);
+            cancelBetBtn.addEventListener('click', closeBetModal);
+            placeBetBtn.addEventListener('click', placeBet);
+            
+            // Bet amount input
+            betAmountEl.addEventListener('input', validateBetAmount);
+            
+            // Quick amount buttons
+            quickAmountButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const amount = parseInt(button.getAttribute('data-amount'));
+                    betAmountEl.value = amount;
+                    validateBetAmount();
+                    
+                    // Highlight selected button
+                    quickAmountButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                });
+            });
+            
+            // Result modal
+            closeResultModalBtn.addEventListener('click', closeResultModal);
+            closeResultBtn.addEventListener('click', closeResultModal);
+            
+            // Rules modal
+            rulesBtn.addEventListener('click', () => openModal(rulesModal));
+            closeRulesModalBtn.addEventListener('click', () => closeModal(rulesModal));
+            
+            // Deposit modal
+            closeDepositModalBtn.addEventListener('click', () => closeModal(depositModal));
+            cancelDepositBtn.addEventListener('click', () => closeModal(depositModal));
+            
+            // Withdraw modal
+            closeWithdrawModalBtn.addEventListener('click', () => closeModal(withdrawModal));
+            cancelWithdrawBtn.addEventListener('click', () => closeModal(withdrawModal));
+            
+            // Support modal
+            closeSupportModalBtn.addEventListener('click', () => closeModal(supportModal));
+            
+            // Profile modal
+            closeProfileModalBtn.addEventListener('click', () => closeModal(profileModal));
+        }
+
+        // Show crypto address for deposit
+        function showCryptoAddress(crypto) {
+            const address = cryptoAddresses[crypto];
+            if (address) {
+                cryptoAddressEl.textContent = address;
+                addressContainer.style.display = 'block';
+            }
+        }
+
+        // Copy address to clipboard
+        function copyAddressToClipboard() {
+            const address = cryptoAddressEl.textContent;
+            navigator.clipboard.writeText(address).then(() => {
+                showToast('Address copied to clipboard');
+            });
+        }
+
+        // Validate withdraw form
+        function validateWithdrawForm() {
+            const amount = parseFloat(withdrawAmount.value) || 0;
+            const address = withdrawAddress.value.trim();
+            const minWithdraw = 10;
+            
+            if (amount < minWithdraw) {
+                confirmWithdrawBtn.disabled = true;
+                confirmWithdrawBtn.textContent = `Minimum withdrawal is $${minWithdraw}`;
+            } else if (amount > gameState.balance) {
+                confirmWithdrawBtn.disabled = true;
+                confirmWithdrawBtn.textContent = 'Insufficient balance';
+            } else if (!address) {
+                confirmWithdrawBtn.disabled = true;
+                confirmWithdrawBtn.textContent = 'Enter wallet address';
+            } else {
+                confirmWithdrawBtn.disabled = false;
+                confirmWithdrawBtn.textContent = 'Request Withdrawal';
+            }
+        }
+
+        // Request withdrawal
+        function requestWithdrawal() {
+            const amount = parseFloat(withdrawAmount.value);
+            const crypto = withdrawCrypto.value;
+            const address = withdrawAddress.value.trim();
+            
+            // Create withdrawal transaction
+            const transaction = {
+                type: 'withdrawal',
+                amount: amount,
+                crypto: crypto,
+                address: address,
+                status: 'pending'
+            };
+            
+            // Add to transactions
+            gameState.transactions.unshift(transaction);
+            updateTransactionHistory();
+            
+            // Update user stats
+            gameState.userStats.totalWithdrawn += amount;
+            
+            // Save to Firebase
+            saveTransaction(transaction);
+            updateUserBalance();
+            
+            showToast(`Withdrawal request submitted for $${amount}`);
+            closeModal(withdrawModal);
+            
+            // Reset form
+            withdrawAmount.value = '';
+            withdrawAddress.value = '';
+        }
+
+        // Update transaction history display
+        function updateTransactionHistory() {
+            if (gameState.transactions.length === 0) {
+                transactionList.innerHTML = '<div class="transaction-item">No transactions yet</div>';
+                return;
+            }
+            
+            let html = '';
+            gameState.transactions.forEach(transaction => {
+                const date = new Date(transaction.timestamp?.toDate() || new Date());
+                const statusClass = `status-${transaction.status}`;
+                
+                html += `
+                    <div class="transaction-item">
+                        <div class="transaction-details">
+                            <div class="transaction-type">${transaction.type.toUpperCase()} - ${transaction.crypto}</div>
+                            <div class="transaction-date">${date.toLocaleDateString()}</div>
+                        </div>
+                        <div style="display: flex; align-items: center;">
+                            <div class="transaction-amount">$${transaction.amount}</div>
+                            <div class="transaction-status ${statusClass}">${transaction.status}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            transactionList.innerHTML = html;
+        }
+
+        // Generate the number grid
+        function generateNumberGrid() {
+            const numberColors = {
+                0: 'green',
+                1: 'red',
+                2: 'green',
+                3: 'red',
+                4: 'green',
+                5: 'red',
+                6: 'green',
+                7: 'violet',
+                8: 'green',
+                9: 'red'
+            };
+            
+            let html = '';
+            for (let i = 0; i <= 9; i++) {
+                const color = numberColors[i];
+                html += `
+                    <button class="number-btn ${color}" data-number="${i}">
+                        ${i}
+                        <div class="number-label">${color.charAt(0).toUpperCase() + color.slice(1)}</div>
+                    </button>
+                `;
+            }
+            numberGridEl.innerHTML = html;
+        }
+
+        // Start the countdown timer
+        function startTimer() {
+            const timerInterval = setInterval(() => {
+                if (gameState.currentRound.timer > 0) {
+                    gameState.currentRound.timer--;
+                    updateTimerDisplay();
+                    
+                    // Check if betting should be closed (last 5 seconds)
+                    if (gameState.currentRound.timer <= 5) {
+                        timerEl.style.color = 'var(--red)';
+                    }
+                } else {
+                    clearInterval(timerInterval);
+                    endRound();
+                }
+            }, 1000);
+        }
+
+        // Update timer display
+        function updateTimerDisplay() {
+            const minutes = Math.floor(gameState.currentRound.timer / 60);
+            const seconds = gameState.currentRound.timer % 60;
+            timerEl.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        // Update balance display
+        function updateBalanceDisplay() {
+            balanceAmountEl.textContent = `$ ${gameState.balance.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+        }
+
+        // Update parity history
+        function updateParityHistory() {
+            let html = '';
+            gameState.history.forEach(round => {
+                html += `
+                    <tr>
+                        <td>${round.periodId.slice(-3)}</td>
+                        <td>${round.winningNumber}</td>
+                        <td><span class="color-dot ${round.winningColor}"></span>${round.winningColor}</td>
+                    </tr>
+                `;
+            });
+            parityHistoryEl.innerHTML = html;
+        }
+
+        // Open bet modal
+        function openBetModal(type, value) {
+            // Check if betting is still open
+            if (gameState.currentRound.timer <= 5) {
+                showToast('Betting closed for this round');
+                return;
+            }
+            
+            gameState.currentBet.type = type;
+            gameState.currentBet.value = value;
+            
+            // Update modal display based on bet type
+            if (type === 'color') {
+                betTargetDisplayEl.textContent = value.charAt(0).toUpperCase() + value.slice(1);
+                betTargetDisplayEl.className = 'bet-target';
+                betTargetDisplayEl.classList.add(value);
+            } else {
+                betTargetDisplayEl.textContent = value;
+                betTargetDisplayEl.className = 'bet-target';
+                
+                // Determine color for number
+                if (value === 7) {
+                    betTargetDisplayEl.classList.add('violet');
+                } else if (value % 2 === 0) {
+                    betTargetDisplayEl.classList.add('green');
+                } else {
+                    betTargetDisplayEl.classList.add('red');
+                }
+            }
+            
+            // Reset amount and validation
+            betAmountEl.value = gameState.currentBet.amount;
+            validateBetAmount();
+            
+            // Reset quick amount buttons
+            quickAmountButtons.forEach(btn => btn.classList.remove('active'));
+            
+            openModal(betModal);
+        }
+
+        // Close bet modal
+        function closeBetModal() {
+            closeModal(betModal);
+        }
+
+        // Validate bet amount
+        function validateBetAmount() {
+            const amount = parseInt(betAmountEl.value) || 0;
+            const minBet = 10;
+            const maxBet = 5000;
+            
+            if (amount < minBet) {
+                placeBetBtn.disabled = true;
+                placeBetBtn.textContent = `Minimum bet is $${minBet}`;
+            } else if (amount > maxBet) {
+                placeBetBtn.disabled = true;
+                placeBetBtn.textContent = `Maximum bet is $${maxBet}`;
+            } else if (amount > gameState.balance) {
+                placeBetBtn.disabled = true;
+                placeBetBtn.textContent = 'Insufficient balance';
+            } else {
+                placeBetBtn.disabled = false;
+                placeBetBtn.textContent = 'Place Bet';
+                gameState.currentBet.amount = amount;
+            }
+        }
+
+        // Place a bet
+        function placeBet() {
+            const { type, value, amount } = gameState.currentBet;
+            
+            // Deduct amount from balance
+            gameState.balance -= amount;
+            updateBalanceDisplay();
+            
+            // Update user stats
+            gameState.userStats.totalBets += 1;
+            
+            // Add to pending bets
+            const betId = Date.now().toString();
+            const bet = {
+                id: betId,
+                type,
+                value,
+                amount,
+                status: 'pending'
+            };
+            
+            gameState.pendingBets.push(bet);
+            updatePendingBetsDisplay();
+            
+            // Save to Firebase
+            saveBetToFirestore(bet);
+            updateUserBalance();
+            
+            // Show confirmation toast
+            let targetDisplay = '';
+            if (type === 'color') {
+                targetDisplay = value.charAt(0).toUpperCase() + value.slice(1);
+            } else {
+                targetDisplay = `Number ${value}`;
+            }
+            
+            showToast(`Bet placed: $${amount} on ${targetDisplay}`);
+            
+            // Close modal
+            closeBetModal();
+        }
+
+        // Update pending bets display
+        function updatePendingBetsDisplay() {
+            if (gameState.pendingBets.length === 0) {
+                pendingBetsContainerEl.innerHTML = '';
+                return;
+            }
+            
+            let html = '';
+            gameState.pendingBets.forEach(bet => {
+                let targetDisplay = '';
+                let colorClass = '';
+                
+                if (bet.type === 'color') {
+                    targetDisplay = bet.value.charAt(0).toUpperCase() + bet.value.slice(1);
+                    colorClass = bet.value;
+                } else {
+                    targetDisplay = `Number ${bet.value}`;
+                    
+                    if (bet.value === 7) {
+                        colorClass = 'violet';
+                    } else if (bet.value % 2 === 0) {
+                        colorClass = 'green';
+                    } else {
+                        colorClass = 'red';
+                    }
+                }
+                
+                html += `
+                    <div class="pending-bet">
+                        <div class="bet-details">
+                            <div class="bet-color ${colorClass}"></div>
+                            <div>${targetDisplay}</div>
+                        </div>
+                        <div class="bet-amount">$${bet.amount}</div>
+                    </div>
+                `;
+            });
+            
+            pendingBetsContainerEl.innerHTML = html;
+        }
+
+        // End the current round and determine results
+        function endRound() {
+            gameState.currentRound.isActive = false;
+            
+            // Generate winning number (0-9)
+            const winningNumber = Math.floor(Math.random() * 10);
+            
+            // Determine winning color
+            let winningColor;
+            if (winningNumber === 7) {
+                winningColor = 'violet';
+            } else if (winningNumber % 2 === 0) {
+                winningColor = 'green';
+            } else {
+                winningColor = 'red';
+            }
+            
+            gameState.currentRound.winningNumber = winningNumber;
+            gameState.currentRound.winningColor = winningColor;
+            
+            // Save result to Firebase
+            saveGameResultToFirestore(
+                gameState.currentRound.periodId,
+                winningNumber,
+                winningColor
+            );
+            
+            // Resolve pending bets
+            resolveBets(winningNumber, winningColor);
+            
+            // Update history
+            gameState.history.unshift({
+                periodId: gameState.currentRound.periodId,
+                winningNumber,
+                winningColor
+            });
+            
+            // Keep only last 5 rounds in history
+            if (gameState.history.length > 5) {
+                gameState.history = gameState.history.slice(0, 5);
+            }
+            
+            // Update display
+            updateParityHistory();
+            
+            // Show result modal
+            showResultModal(winningNumber, winningColor);
+            
+            // Update user balance in Firebase
+            updateUserBalance();
+            
+            // Start new round after a delay
+            setTimeout(startNewRound, 5000);
+        }
+
+        // Resolve all pending bets
+        function resolveBets(winningNumber, winningColor) {
+            let totalPayout = 0;
+            
+            gameState.pendingBets.forEach(bet => {
+                let isWinningBet = false;
+                let multiplier = 0;
+                
+                if (bet.type === 'color') {
+                    // Color bet
+                    if (bet.value === winningColor) {
+                        isWinningBet = true;
+                        multiplier = 1.8;
+                    }
+                } else {
+                    // Number bet
+                    if (bet.value === winningNumber) {
+                        isWinningBet = true;
+                        if (winningNumber === 7) {
+                            multiplier = 3; // Violet special
+                        } else {
+                            multiplier = 9; // Exact number
+                        }
+                    }
+                }
+                
+                if (isWinningBet) {
+                    const payout = bet.amount * multiplier;
+                    totalPayout += payout;
+                    bet.status = 'won';
+                    bet.payout = payout;
+                    
+                    // Update user stats
+                    gameState.userStats.totalWins += 1;
+                    if (payout > gameState.userStats.largestWin) {
+                        gameState.userStats.largestWin = payout;
+                    }
+                } else {
+                    bet.status = 'lost';
+                    gameState.userStats.totalLosses += 1;
+                }
+            });
+            
+            // Update balance with winnings
+            if (totalPayout > 0) {
+                gameState.balance += totalPayout;
+                updateBalanceDisplay();
+            }
+            
+            // Clear pending bets after resolution
+            gameState.pendingBets = [];
+            updatePendingBetsDisplay();
+            
+            return totalPayout;
+        }
+
+        // Show result modal
+        function showResultModal(winningNumber, winningColor) {
+            winningNumberEl.textContent = winningNumber;
+            winningColorEl.textContent = winningColor.charAt(0).toUpperCase() + winningColor.slice(1);
+            winningColorEl.className = 'winning-color';
+            winningColorEl.classList.add(winningColor);
+            
+            // Calculate and display user's payout
+            const userPayout = calculateUserPayout();
+            const payoutAmountEl = payoutInfoEl.querySelector('.payout-amount');
+            
+            if (userPayout > 0) {
+                payoutAmountEl.textContent = `$${userPayout}`;
+                payoutInfoEl.style.display = 'block';
+            } else {
+                payoutInfoEl.style.display = 'none';
+            }
+            
+            openModal(resultModal);
+        }
+
+        // Calculate user's total payout for the round
+        function calculateUserPayout() {
+            // In a real implementation, this would calculate based on the user's bets
+            // For this demo, we'll just return a random value or 0
+            return Math.random() > 0.7 ? Math.floor(Math.random() * 500) + 100 : 0;
+        }
+
+        // Close result modal
+        function closeResultModal() {
+            closeModal(resultModal);
+        }
+
+        // Start a new round
+        function startNewRound() {
+            // Generate new period ID (increment last 3 digits)
+            const currentPeriod = gameState.currentRound.periodId;
+            const periodNum = parseInt(currentPeriod.slice(-3)) + 1;
+            const newPeriodId = currentPeriod.slice(0, -3) + periodNum.toString().padStart(3, '0');
+            
+            // Reset round state
+            gameState.currentRound = {
+                periodId: newPeriodId,
+                timer: 60,
+                winningNumber: null,
+                winningColor: null,
+                isActive: true
+            };
+            
+            // Update display
+            periodIdEl.textContent = newPeriodId;
+            timerEl.textContent = '01:00';
+            timerEl.style.color = ''; // Reset color
+            
+            // Start timer
+            startTimer();
+        }
+
+        // Show toast message
+        function showToast(message) {
+            toastEl.textContent = message;
+            toastEl.classList.add('active');
+            
+            setTimeout(() => {
+                toastEl.classList.remove('active');
+            }, 3000);
+        }
+
+        // Generic modal functions
+        function openModal(modal) {
+            modal.classList.add('active');
+        }
+
+        function closeModal(modal) {
+            modal.classList.remove('active');
+        }
+
+        // Auth state listener
+        auth.onAuthStateChanged((user) => {
+            if (user) {
+                // User is signed in
+                gameState.user = user;
+                loadUserData();
+            } else {
+                // User is signed out
+                showAuthScreen();
+            }
+        });
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', () => {
+            // Show BTC address by default
+            showCryptoAddress('BTC');
+        });
+    </script>
+</body>
+</html>
